@@ -1,3 +1,36 @@
+
+use std::sync::{Mutex, OnceLock};
+
+fn chart_state() -> &'static Mutex<std::collections::HashMap<String, usize>> {
+    static COUNTS: OnceLock<Mutex<std::collections::HashMap<String, usize>>> = OnceLock::new();
+    COUNTS.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+fn print_banner() {
+    println!("\x1b[36m");
+    println!("  ███████");
+    println!("   ▀██");
+    println!("    ▀██    SIGMA-WATCH");
+    println!("   ▄██     realtime log monitor");
+    println!("  ███████\x1b[0m\n");
+}
+
+fn print_chart(title: &str) {
+    let mut map = chart_state().lock().unwrap();
+    *map.entry(title.to_string()).or_insert(0) += 1;
+    let max_val = *map.values().max().unwrap_or(&1);
+    let mut items: Vec<(&String, &usize)> = map.iter().collect();
+    items.sort_by(|a, b| b.1.cmp(a.1));
+    println!("  Ringkasan Serangan:");
+    for (name, count) in items {
+        let len = ((*count as f64 / max_val as f64) * 16.0).round() as usize;
+        let bar_len = len.max(1);
+        let filled = "█".repeat(bar_len);
+        let empty = "░".repeat(16usize.saturating_sub(bar_len));
+        println!("    {: <26} \x1b[31m{}\x1b[90m{}\x1b[0m {}", name, filled, empty, count);
+    }
+}
+
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::env;
@@ -42,6 +75,7 @@ fn print_alert(rule: &Rule, line: &str) {
     for (i, fix) in rule.fixes.iter().enumerate() {
         println!("    {}. {}", i + 1, fix);
     }
+    print_chart(&rule.title);
 }
 
 fn main() {
@@ -57,6 +91,7 @@ fn main() {
     let mut reader = BufReader::new(file);
     let mut buf = String::new();
 
+    print_banner();
     println!("sigma-watch aktif memantau: {}", log_path);
 
     loop {
