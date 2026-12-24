@@ -1,0 +1,35 @@
+cooldown_secs = 60
+
+[[rules]]
+id = "ssh_failed"
+level = "HIGH"
+pattern = "Failed password"
+title = "Percobaan Login SSH Gagal"
+reason = "Bisa jadi tanda brute-force kalau terjadi beruntun."
+fixes = [
+  "Cek IP penyerang di log terbaru",
+  "Blokir IP: sudo ufw deny from <IP>",
+  "Pastikan PermitRootLogin no di sshd_config"
+]
+
+[[rules]]
+id = "sudo_fail"
+level = "MEDIUM"
+pattern = "authentication failure"
+title = "Gagal Autentikasi Sistem"
+reason = "Ada percobaan akses hak istimewa atau login dengan password salah."
+fixes = [
+  "Cek sesi aktif dengan: who",
+  "Cek riwayat login: last -n 10"
+]
+
+[[rules]]
+id = "tmp_exec"
+level = "HIGH"
+pattern = "/tmp/"
+title = "Aktivitas Mencurigakan di /tmp"
+reason = "Skrip atau binary sering dijalankan dari /tmp untuk menghindari pantauan."
+fixes = [
+  "Cek proses aktif: ps aux | grep /tmp",
+  "Periksa isi folder: ls -la /tmp"
+]
