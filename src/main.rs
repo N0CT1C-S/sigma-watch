@@ -23,7 +23,14 @@ struct Rule {
 }
 
 fn load_config(path: &str) -> Config {
-    let raw = fs::read_to_string(path).expect("gagal baca rules.toml");
+    let target = if std::path::Path::new(path).exists() {
+        std::path::PathBuf::from(path)
+    } else if let Ok(home) = std::env::var("HOME") {
+        std::path::PathBuf::from(home).join(".config/sigma-watch/rules.toml")
+    } else {
+        std::path::PathBuf::from(path)
+    };
+    let raw = fs::read_to_string(&target).expect("gagal baca rules.toml");
     toml::from_str(&raw).expect("format rules.toml salah")
 }
 
