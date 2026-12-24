@@ -79,9 +79,17 @@ fn print_alert(rule: &Rule, line: &str) {
 }
 
 fn main() {
-    let log_path = env::args()
-        .nth(1)
-        .unwrap_or_else(|| "/var/log/auth.log".to_string());
+    let cli_args: Vec<String> = std::env::args().collect();
+    let log_path = if let Some(arg) = cli_args.get(1) {
+        arg.clone()
+    } else if std::path::Path::new("test.log").exists() {
+        "test.log".to_string()
+    } else {
+        print_banner();
+        println!("Cara pakai: sw <path-file-log>");
+        println!("Contoh    : sw /home/sigma/Documents/sigma-watch/test.log");
+        return;
+    };
     let cfg = load_config("rules.toml");
     let cooldown = Duration::from_secs(cfg.cooldown_secs);
     let mut last_seen: HashMap<String, Instant> = HashMap::new();
